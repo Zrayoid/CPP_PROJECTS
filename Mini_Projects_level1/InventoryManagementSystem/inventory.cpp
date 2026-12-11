@@ -89,6 +89,7 @@ public:
 // ============================================================
 // 02. INPUT VALIDATION
 // ============================================================
+int getUniqueId(inventory *product, int size);
 
 // Validate operation selection
 int getValidOperations()
@@ -105,7 +106,7 @@ int getValidOperations()
 
         if (!(ss >> select) ||
             (ss >> ws, ss.peek() != EOF) ||
-            select <= 0 || select >= 9)
+            select <= 0 || select >= 8)
         {
             cout << " Invalid input! Try again. ";
         }
@@ -257,18 +258,34 @@ void noteProducts(inventory *&Products, int *capacity, int *size)
     string name;
     float price;
     int quantity;
+    int count = 0;
+    int tempId;
+    while (true)
+    {
+        string input;
+        cout << " Enter number of products: ";
+        getline(cin, input);
+        stringstream ss(input);
 
-    for (int i = *size; i < *capacity; i++)
+        if (!(ss >> count) || (ss >> ws, ss.peek() != EOF) || count < 1)
+        {
+            cout << " Invalid input! Try again\n";
+        }
+        else
+        {
+            break;
+        }
+    }
+    for (int i = 0; i < count; i++)
     {
         expandArray(Products, capacity, size);
-
-        id = getValidId();
+        id = getUniqueId(Products, *size);
         name = getValidName();
         price = getValidPrice();
         quantity = getValidQuantity();
 
         inventory p(id, name, price, quantity);
-        Products[i] = p;
+        Products[*size] = p;
 
         cout << endl;
 
@@ -277,9 +294,9 @@ void noteProducts(inventory *&Products, int *capacity, int *size)
 }
 
 // Search product
-int findProduct(inventory *product, int size)
+int findProduct(inventory *product, int size, int id)
 {
-    int index;
+    int index = id;
     for (int i = 0; i < size; i++)
     {
         if (index == product[i].getId())
@@ -290,13 +307,103 @@ int findProduct(inventory *product, int size)
     return -1;
 }
 
-void retrieveProduct(inventory *product, int size)
+void showSearchedProduct(inventory *product, int size, int id)
 {
-    int index = findProduct(product, size);
+    int index = findProduct(product, size, id);
 
     if (index != -1)
     {
-        product[index].getDetails();
+        cout << " Product id: " << product[index].getId() << endl
+             << " Product Name: " << product[index].getName() << endl
+             << " Product Price: " << product[index].getPrice() << endl
+             << " Product Quantity: " << product[index].getQuantity() << endl;
+    }
+    else
+    {
+        cout << " Product Not found!!" << endl;
+    }
+}
+
+// Update Product details
+void updateProduct(inventory *product, int size)
+{
+    int index;
+    int id, quantity;
+    float price;
+    int select = 0;
+    string input;
+    while (select != 3)
+    {
+        cout << "\n=============Update Menu============\n";
+        cout << " 1. Update Price \n"
+             << " 2. Update Quantity \n"
+             << " 3. Exit \n";
+
+        while (true)
+        {
+            cout << " Select the operation: ";
+            getline(cin, input);
+
+            stringstream ss(input);
+
+            if (!(ss >> select) ||
+                (ss >> ws, ss.peek() != EOF) ||
+                select <= 0 || select >= 4)
+            {
+                cout << " Invalid input! Try again. ";
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        switch (select)
+        {
+        case 1:
+        {
+            id = getValidId();
+            index = findProduct(product, size, id);
+            if (index != -1)
+            {
+                cout << " Current Price: " << product[index].getPrice();
+
+                cout << " \n Enter new price\n ";
+                price = getValidPrice();
+                product[index].setPrice(price);
+                // saveData(product, size);
+            }
+            else
+            {
+                cout << " Product doesn't exists\n";
+            }
+
+            break;
+        }
+        case 2:
+        {
+            id = getValidId();
+            index = findProduct(product, size, id);
+            if (index != -1)
+            {
+                cout << " Current Quantity: " << product[index].getQuantity();
+
+                cout << " \nEnter new quantity \n ";
+                quantity = getValidQuantity();
+                product[index].setQuantity(quantity);
+                // saveData(product, size);
+            }
+            else
+            {
+                cout << " Product doesn't exists\n";
+            }
+
+            break;
+        }
+        case 3:
+
+            break;
+        }
     }
 }
 
@@ -305,12 +412,88 @@ void showProducts(inventory *pro, int aSize)
 {
     for (int i = 0; i < aSize; i++)
     {
+        cout << endl;
         pro[i].getDetails();
     }
 }
 
 // ============================================================
-// 05. FILE OPERATIONS
+//                      DELETE PRODUCTS
+// ============================================================
+
+void deleteProducts(inventory *product, int *size)
+{
+    int id = getValidId();
+    int index = findProduct(product, *size, id);
+
+    if (index != -1)
+    {
+        for (int i = index; i < *size - 1; i++)
+        {
+            product[i] = product[i + 1];
+        }
+        (*size)--;
+        cout << " Product Deleted!!!\n";
+    }
+    else
+    {
+        cout << " Product not found!!";
+    }
+}
+
+// LOW stocks checker
+void checkLowStock(inventory *product, int size)
+{
+    for (int i = 0; i < size; i++)
+    {
+        if (product[i].getQuantity() < 6)
+        {
+            cout << " stock is low for product id: " << product[i].getId() << endl;
+        }
+    }
+}
+
+// inventory summary
+
+void inventorySummary(inventory *product, int size)
+{
+    int totalProducts = size;
+    int totalUnits = 0;
+    int lowStock = 0;
+    int outOfStock = 0;
+
+    double totalValue = 0;
+
+    for (int i = 0; i < size; i++)
+    {
+        int quantity = product[i].getQuantity();
+
+        totalUnits += quantity;
+        totalValue += product[i].getPrice() * quantity;
+
+        if (quantity == 0)
+        {
+            outOfStock++;
+        }
+        else if (quantity < 5)
+        {
+            lowStock++;
+        }
+    }
+
+    cout << "\n========== INVENTORY SUMMARY ==========\n";
+
+    cout << " Total Product Types : " << totalProducts << endl;
+    cout << " Total Units         : " << totalUnits << endl;
+    cout << " Total Inventory Value: " << totalValue << endl;
+    cout << " Low Stock Products  : " << lowStock << endl;
+    cout << " Out of Stock        : " << outOfStock << endl;
+
+    cout << "=======================================\n";
+}
+
+// ============================================================
+//                      05. FILE OPERATIONS
 // ============================================================
 
 // Count existing records in file
@@ -344,14 +527,14 @@ void loadData(inventory *&product, int *capacity, int *size)
 
         try
         {
+            expandArray(product, capacity, size);
+
             product[*size].setId(stoi(id));
             product[*size].setName(name);
             product[*size].setPrice(stof(price));
             product[*size].setQuantity(stoi(quantity));
 
             (*size)++;
-
-            expandArray(product, capacity, size);
         }
         catch (const exception &e)
         {
@@ -389,6 +572,30 @@ void saveData(inventory *product, int Size)
     cout << " Data Saved!\n";
 }
 
+//=============================================================
+// Dublicate checker
+// ============================================================
+int getUniqueId(inventory *product, int size)
+{
+    int index;
+    int id;
+    while (true)
+    {
+        id = getValidId();
+        index = findProduct(product, size, id);
+
+        if (index != -1)
+        {
+            cout << " Id already Exists ! try again " << endl;
+        }
+        else
+        {
+            break;
+        }
+    }
+    return id;
+}
+
 // ============================================================
 // 06. OPERATION CENTER
 // ============================================================
@@ -404,13 +611,12 @@ void operationCenter(inventory *&product, int *capacity, int *size)
              << " 2. Update Product Details \n"
              << " 3. Search Products \n"
              << " 4. Delete Product \n"
-             << " 5. Stock Management \n"
-             << " 6. Inventory Summary \n"
-             << " 7. Display All Products \n"
-             << " 8. Exit " << endl;
+             << " 5. Inventory Summary \n"
+             << " 6. Display All Products \n"
+             << " 7. Exit " << endl;
 
         choice = getValidOperations();
-
+        checkLowStock(product, *size);
         switch (choice)
         {
         case 1:
@@ -420,30 +626,31 @@ void operationCenter(inventory *&product, int *capacity, int *size)
 
         case 2:
             // Update Product Details
+            updateProduct(product, *size);
             break;
 
         case 3:
+        {
             // Search Products
-            retrieveProduct(product, *capacity);
+            int id = getValidId();
+            showSearchedProduct(product, *size, id);
             break;
-
+        }
         case 4:
             // Delete Products
+            deleteProducts(product, size);
             break;
-
         case 5:
-            // Stock Management
+            // Inventory Summary
+            inventorySummary(product, *size);
             break;
 
         case 6:
-            // Inventory Summary
+            // Display Products
+            showProducts(product, *size);
             break;
 
         case 7:
-            // Display Products
-            break;
-
-        case 8:
             // Exit
             return;
 
